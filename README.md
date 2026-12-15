@@ -27,6 +27,17 @@ The frontend uses React Router, Tailwind CSS, Lucide icons, and Recharts. The sh
 
 For Supabase sign-in, copy the project `.env.example` to `.env` and set `VITE_SUPABASE_URL` plus the browser-safe `VITE_SUPABASE_PUBLISHABLE_KEY`. Copy `backend/.env.example` to `backend/.env`, then set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and the PostgreSQL `DATABASE_URL`. The frontend never uses a secret key. The Vite development server proxies `/api` requests to the local FastAPI server on port 8765.
 
+## Deploying to Vercel
+
+Deploy the frontend and API as two Vercel projects connected to this GitHub repository:
+
+1. Frontend project: set the Root Directory to the repository root, use the Vite framework preset, build command `npm run build`, and output directory `dist`. `vercel.json` provides the SPA fallback for React Router deep links.
+2. API project: set the Root Directory to `backend`. `backend/index.py` exports the FastAPI application for Vercel's Python runtime. Vercel reads the backend dependencies from `backend/pyproject.toml`.
+
+Set the frontend project's Production environment variables to `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_BASE_URL` (the deployed API project's origin, without `/api/v1`). Set the API project's variables to `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, and `CORS_ALLOWED_ORIGINS` (the exact deployed frontend origin). `DATABASE_URL` must use a Supabase PostgreSQL connection string compatible with SQLAlchemy/psycopg, for example `postgresql+psycopg://...`. Keep its password in Vercel settings only. Do not use a Supabase service-role key in the frontend.
+
+After deployment, set Supabase Auth's Site URL to the production frontend URL and add the production URL to its redirect allowlist. Add only the Vercel preview patterns you intend to use. When environment variables change, redeploy so the new values are applied. See [Vercel's Vite guide](https://vercel.com/docs/frameworks/frontend/vite), [FastAPI guide](https://vercel.com/docs/frameworks/backend/fastapi), and [Supabase redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls).
+
 ## Backend
 
 From this folder (using the installed Python 3.14 runtime, or Python 3.12/3.13):

@@ -19,6 +19,7 @@ __pycache__/
 .env.*
 !.env.example
 supabase/.temp/
+.vercel/
 
 # Editor directories and files
 .vscode/*
