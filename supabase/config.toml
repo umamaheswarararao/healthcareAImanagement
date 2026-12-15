@@ -1,0 +1,11 @@
+project_id = "healthcare-monitoring-ai-agent"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public", "individual", "central"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
