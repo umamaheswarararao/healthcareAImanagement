@@ -5,6 +5,7 @@ import json
 from sqlalchemy import create_engine
 from sqlalchemy import event, text
 from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.orm.session import SessionTransaction
 from fastapi import HTTPException, status
@@ -22,7 +23,10 @@ def get_engine() -> Engine:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Database access is not configured on this server.",
         )
-    return create_engine(database_url, pool_pre_ping=True)
+    url = make_url(database_url)
+    if url.drivername in {"postgres", "postgresql", "postgresql+psycopg2"}:
+        url = url.set(drivername="postgresql+psycopg")
+    return create_engine(url, pool_pre_ping=True)
 
 
 def get_session_factory() -> sessionmaker[Session]:
