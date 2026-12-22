@@ -30,6 +30,9 @@ export default function MedicationsPage() {
   const [medications, setMedications] = useState<Medication[]>([])
   const [logs, setLogs] = useState<DoseLog[]>([])
   const [loading, setLoading] = useState(false)
+  const [listLoaded, setListLoaded] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [historyWarning, setHistoryWarning] = useState('')
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
@@ -39,14 +42,20 @@ export default function MedicationsPage() {
     if (!session?.access_token) return
     setLoading(true)
     setError('')
+    setLoadFailed(false)
+    setHistoryWarning('')
     try {
-      const [medicationRows, doseRows] = await Promise.all([
-        request<Medication[]>('/medications', session.access_token),
-        request<DoseLog[]>('/medication-dose-logs', session.access_token),
-      ])
+      const medicationRows = await request<Medication[]>('/medications', session.access_token)
       setMedications(medicationRows)
-      setLogs(doseRows)
+      setListLoaded(true)
+      try {
+        const doseRows = await request<DoseLog[]>('/medication-dose-logs', session.access_token)
+        setLogs(doseRows)
+      } catch {
+        setHistoryWarning('Dose history could not be loaded. Please try again.')
+      }
     } catch (reason) {
+      setLoadFailed(true)
       setError(reason instanceof Error ? reason.message : 'Could not load medication records.')
     } finally {
       setLoading(false)
@@ -148,11 +157,13 @@ export default function MedicationsPage() {
   return <>
     <MedicationHeading />
     {error && <div className="profile-alert error-alert" role="alert"><CircleAlert size={18} /><span>{error}</span></div>}
+    {historyWarning && <div className="profile-alert error-alert" role="alert"><CircleAlert size={18} /><span>{historyWarning}</span></div>}
+    {(loadFailed || historyWarning) && <button type="button" className="medication-history-button" onClick={() => void loadData()}>Retry loading records</button>}
     {notice && <div className="profile-alert success-alert" role="status"><ShieldCheck size={18} /><span>{notice}</span></div>}
 
     <section className="medication-list-section">
       <div className="section-heading"><div><h2>Current medications</h2><p>Your list is private to your account.</p></div><span className="phase-tag">{active.length} current</span></div>
-      {loading ? <div className="profile-loading">Loading your medication list…</div> : active.length === 0 ? <div className="condition-empty">No medications added yet.</div> : <div className="medication-grid">{active.map((item) => {
+      {loading ? <div className="profile-loading">Loading your medication list…</div> : loadFailed || !listLoaded ? <div className="condition-empty">Medication list could not be loaded.</div> : active.length === 0 ? <div className="condition-empty">No medications added yet.</div> : <div className="medication-grid">{active.map((item) => {
         const todayLogs = logs.filter((log) => log.medication_id === item.id && new Date(log.scheduled_for).toDateString() === new Date().toDateString())
         return <article className="medication-card" key={item.id}>
           <div className="medication-card-heading"><span className="profile-section-icon"><Pill size={18} /></span><div><h3>{item.name}</h3><p>{[item.strength, item.dosage_amount && `${item.dosage_amount} ${item.dosage_unit ?? ''}`.trim(), item.route].filter(Boolean).join(' · ') || 'Dose details not added'}</p></div><button type="button" className="delete-button" aria-label={`Remove ${item.name}`} onClick={() => void removeMedication(item)}><Trash2 size={15} /></button></div>
